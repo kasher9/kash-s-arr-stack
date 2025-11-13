@@ -1,0 +1,149 @@
+services:
+  lingarr:
+    image: lingarr/lingarr:latest # Use latest-arm64 for the ARM build
+    container_name: lingarr
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_URLS=http://+:9876
+    ports:
+      - "9876:9876"
+    volumes:
+      - ${ARR_PATH}/TV_Shows:/tv
+      - ${ARR_PATH}/Movies:/movies
+      - ${ARR_PATH}/Anime:/anime
+      - ${DOCKER_CONFIG_PATH}/lingarr:/config
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    ports:
+      - 6767:6767
+    restart: unless-stopped
+    volumes:
+      - ${ARR_PATH}/TV_Shows:/tv
+      - ${ARR_PATH}/Movies:/movies
+      - ${ARR_PATH}/Anime:/anime
+      - ${DOCKER_CONFIG_PATH}/bazarr:/config
+  jackett:
+    image: lscr.io/linuxserver/jackett:latest
+    container_name: jackett
+    restart: unless-stopped
+    ports:
+      - 9117:9117
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    volumes:
+      - ${DOCKER_CONFIG_PATH}/jackett:/config
+      - ${ARR_PATH}/downloads:/downloads
+  sonarr:
+    image: linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=0
+      - PGID=0
+      - TZ=${TZ}
+    ports:
+      - 8989:8989/tcp
+    restart: unless-stopped
+    volumes:
+      - ${ARR_PATH}/downloads:/downloads
+      - ${ARR_PATH}/Anime:/anime
+      - ${ARR_PATH}/TV_Shows:/tvshows
+      - ${DOCKER_CONFIG_PATH}/sonarr:/config
+  radarr:
+    image: linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=0
+      - PGID=0
+      - TZ=${TZ}
+    ports:
+      - 7878:7878/tcp
+    restart: unless-stopped
+    volumes:
+      - ${ARR_PATH}/downloads:/downloads
+      - ${ARR_PATH}/Movies:/movies
+      - ${DOCKER_CONFIG_PATH}/radarr:/config
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:nightly
+    container_name: prowlarr
+    environment:
+      - PUID=0
+      - PGID=0
+      - TZ=${TZ}
+    ports:
+      - 9696:9696/tcp
+    restart: unless-stopped
+    volumes:
+      - ${ARR_PATH}:/media
+      - ${DOCKER_CONFIG_PATH}/prowlarr:/config
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    environment:
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - LOG_HTML=${LOG_HTML:-false}
+      - CAPTCHA_SOLVER=${CAPTCHA_SOLVER:-none}
+      - TZ=${TZ}
+    ports:
+      - 8191:8191/tcp
+    restart: unless-stopped
+  cleanarr:
+    image: ghcr.io/hrenard/cleanarr:latest
+    container_name: cleanarr
+    restart: unless-stopped
+    volumes:
+      - ./config.yml:/config.yml
+  watchtower:
+    image: containrrr/watchtower:latest
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+  plex:
+    image: lscr.io/linuxserver/plex:latest
+    container_name: plex
+    network_mode: host
+    environment:
+      - PUID=0
+      - PGID=0
+      - TZ=${TZ}
+      - VERSION=docker
+      - PLEX_CLAIM=claim-NU5WKTDKqykND5QtwKFZ
+    restart: unless-stopped
+    volumes:
+      - ${DOCKER_CONFIG_PATH}/plex:/config
+      - ${ARR_PATH}/TV_Shows:/tv
+      - ${ARR_PATH}/Movies:/movies
+      - ${ARR_PATH}/Anime:/anime
+  jellyseerr:
+    image: fallenbagel/jellyseerr:latest
+    container_name: jellyseerr
+    environment:
+      - LOG_LEVEL=debug
+      - TZ=${TZ}
+    ports:
+      - 5055:5055/tcp
+    volumes:
+      - ${DOCKER_CONFIG_PATH}/jellyseerr:/app/config
+    restart: unless-stopped
+  qbittorrent:
+    image: linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      - PUID=0
+      - PGID=0
+      - TZ=${TZ}
+      - WEBUI_PORT=8080
+    ports:
+      - 6881:6881/tcp
+      - 6881:6881/udp
+      - 8080:8080/tcp
+    restart: unless-stopped
+    volumes:
+      - ${ARR_PATH}/downloads:/downloads
+      - ${DOCKER_CONFIG_PATH}/qbittorrent:/config
